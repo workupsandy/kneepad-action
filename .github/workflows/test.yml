@@ -1,0 +1,14 @@
+name: test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  kneepad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Safe command should pass
+        uses: ./
+        with:
+          command: ls -la
