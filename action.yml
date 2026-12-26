@@ -1,0 +1,45 @@
+name: kneepad
+description: Block or snapshot destructive commands in CI with kneepad, a 253-rule footgun database for AI coding agents.
+author: workupsandy
+branding:
+  icon: shield
+  color: green
+inputs:
+  command:
+    description: Shell command to check with kneepad before it runs.
+    required: true
+  version:
+    description: kneepad version to install from PyPI.
+    required: false
+    default: '0.3.11'
+  fail-on-ask:
+    description: Also fail when kneepad asks for confirmation (exit 10), not only on deny (exit 20).
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install kneepad
+      shell: bash
+      env:
+        KNEEPAD_VERSION: ${{ inputs.version }}
+      run: python3 -m pip install "kneepad==$KNEEPAD_VERSION"
+    - name: Check command with kneepad
+      shell: bash
+      env:
+        KNEEPAD_COMMAND: ${{ inputs.command }}
+        KNEEPAD_FAIL_ON_ASK: ${{ inputs.fail-on-ask }}
+      run: |
+        set +e
+        kneepad check -- "$KNEEPAD_COMMAND"
+        code=$?
+        echo "kneepad check exit code: $code"
+        if [ "$code" -eq 20 ]; then
+          echo "::error::kneepad denied this command"
+          exit 1
+        fi
+        if [ "$code" -eq 10 ] && [ "$KNEEPAD_FAIL_ON_ASK" = "true" ]; then
+          echo "::error::kneepad asks for confirmation on this command"
+          exit 1
+        fi
+        exit 0
